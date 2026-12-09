@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "LostItem": {
+      "title": "LostItem",
+      "description": "A registered lost-and-found item stored in Firestore.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Authenticated user UID of the item registrar.",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "itemName": {
+          "type": "string",
+          "description": "Name of the lost item (물품명).",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "description": "Category of the lost item (분류).",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "foundLocation": {
+          "type": "string",
+          "description": "Location where the item was found (발견 장소).",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "description": "Current custody status of the item.",
+          "enum": ["보관중", "반환 완료"],
+          "maxLength": 20
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the item was registered."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the item was last updated."
+        },
+        "returnedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the item was marked as returned."
+        }
+      },
+      "required": [
+        "ownerId",
+        "itemName",
+        "category",
+        "foundLocation",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/lostItems/{itemId}": {
+      "schema": {
+        "$ref": "#/entities/LostItem"
+      },
+      "description": "Collection of lost items registered and managed by authenticated users."
+    }
+  }
+}
