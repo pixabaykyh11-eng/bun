@@ -718,6 +718,184 @@
           justify-content: space-between;
         }
       }
+
+      /* Image Upload & Thumbnails */
+      .image-file-input {
+        width: 100%;
+        padding: 8px 10px;
+        font-size: 0.8125rem;
+        color: var(--text-secondary);
+        background: var(--bg-canvas);
+        border: 1px dashed var(--border-input);
+        border-radius: var(--radius-control);
+        cursor: pointer;
+      }
+
+      .image-file-input::file-selector-button {
+        margin-right: 10px;
+        padding: 6px 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        background: var(--bg-surface);
+        border: 1px solid var(--border-input);
+        border-radius: var(--radius-sm);
+        cursor: pointer;
+      }
+
+      .image-preview-row {
+        margin-top: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 10px 12px;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-control);
+      }
+
+      .image-preview-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+      }
+
+      .image-preview-thumb {
+        width: 48px;
+        height: 48px;
+        object-fit: cover;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-hairline);
+        flex-shrink: 0;
+        background: var(--bg-surface);
+      }
+
+      .image-preview-meta {
+        font-size: 0.75rem;
+        color: var(--text-secondary);
+        min-width: 0;
+      }
+
+      .image-preview-name {
+        font-weight: 600;
+        color: var(--text-primary);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        max-width: 180px;
+      }
+
+      .item-cell-wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .item-thumb-btn {
+        padding: 0;
+        width: 44px;
+        height: 44px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-hairline);
+        background: var(--bg-canvas);
+        overflow: hidden;
+        cursor: pointer;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        transition: border-color 0.15s ease, transform 0.15s ease;
+      }
+
+      .item-thumb-btn:hover {
+        border-color: var(--accent-blue);
+        transform: scale(1.03);
+      }
+
+      .item-thumb-btn img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+      }
+
+      .item-thumb-empty {
+        width: 44px;
+        height: 44px;
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border-hairline);
+        background: var(--bg-canvas);
+        color: #94a3b8;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      /* Photo Modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.65);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        z-index: 50;
+      }
+
+      .modal-card {
+        background: var(--bg-surface);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-panel);
+        max-width: 520px;
+        width: 100%;
+        padding: 20px;
+      }
+
+      .modal-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid var(--bg-subtle);
+      }
+
+      .modal-title {
+        margin: 0;
+        font-size: 1rem;
+        font-weight: 600;
+        color: var(--text-primary);
+        word-break: break-word;
+      }
+
+      .modal-meta {
+        margin: 4px 0 0;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .modal-img-wrap {
+        margin-top: 16px;
+        background: var(--bg-canvas);
+        border: 1px solid var(--border-hairline);
+        border-radius: var(--radius-control);
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        max-height: 70vh;
+      }
+
+      .modal-img-wrap img {
+        max-width: 100%;
+        max-height: 68vh;
+        object-fit: contain;
+        display: block;
+      }
     </style>
   </head>
   <body>
@@ -803,6 +981,28 @@
                   required
                   class="field-input"
                 />
+              </div>
+
+              <div>
+                <label for="item-image" class="field-label">습득 물품 이미지 (선택)</label>
+                <input
+                  id="item-image"
+                  type="file"
+                  accept="image/*"
+                  class="image-file-input"
+                />
+                <div id="image-preview-row" class="image-preview-row hidden">
+                  <div class="image-preview-left">
+                    <img id="image-preview-thumb" class="image-preview-thumb" alt="선택한 습득 물품 미리보기" />
+                    <div class="image-preview-meta">
+                      <div id="image-preview-name" class="image-preview-name"></div>
+                      <div id="image-preview-size" class="tabular-nums"></div>
+                    </div>
+                  </div>
+                  <button type="button" id="image-clear-btn" class="btn btn-sm btn-secondary">
+                    제거
+                  </button>
+                </div>
               </div>
 
               <p id="form-error" class="msg-error hidden" role="alert"></p>
@@ -990,6 +1190,21 @@
         </section>
       </div>
     </main>
+
+    <div id="photo-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-item-title">
+      <div class="modal-card">
+        <div class="modal-head">
+          <div>
+            <h3 id="modal-item-title" class="modal-title"></h3>
+            <p id="modal-item-meta" class="modal-meta"></p>
+          </div>
+          <button type="button" id="modal-close-btn" class="btn btn-sm btn-secondary">닫기</button>
+        </div>
+        <div class="modal-img-wrap">
+          <img id="modal-item-img" alt="습득 물품 확대 이미지" />
+        </div>
+      </div>
+    </div>
 
     <footer class="footer">
       <div class="footer-inner">
@@ -1201,6 +1416,7 @@
         let activeFilter = 'all';
         let searchText = '';
         let unsubscribeSnapshot = null;
+        let selectedImageDataUrl = null;
 
         const authBtn = document.getElementById('auth-btn');
         const inlineSignInBtn = document.getElementById('inline-signin-btn');
@@ -1209,9 +1425,21 @@
         const itemNameInput = document.getElementById('item-name');
         const itemCategoryInput = document.getElementById('item-category');
         const foundLocationInput = document.getElementById('found-location');
+        const itemImageInput = document.getElementById('item-image');
+        const imagePreviewRow = document.getElementById('image-preview-row');
+        const imagePreviewThumb = document.getElementById('image-preview-thumb');
+        const imagePreviewName = document.getElementById('image-preview-name');
+        const imagePreviewSize = document.getElementById('image-preview-size');
+        const imageClearBtn = document.getElementById('image-clear-btn');
         const registerSubmitBtn = document.getElementById('register-submit-btn');
         const formErrorEl = document.getElementById('form-error');
         const formSuccessEl = document.getElementById('form-success');
+
+        const photoModal = document.getElementById('photo-modal');
+        const modalItemTitle = document.getElementById('modal-item-title');
+        const modalItemMeta = document.getElementById('modal-item-meta');
+        const modalItemImg = document.getElementById('modal-item-img');
+        const modalCloseBtn = document.getElementById('modal-close-btn');
 
         const listLoadingEl = document.getElementById('list-loading');
         const listSignedOutEl = document.getElementById('list-signed-out');
@@ -1226,6 +1454,138 @@
         const countTotalEl = document.getElementById('count-total');
         const countStoredEl = document.getElementById('count-stored');
         const countReturnedEl = document.getElementById('count-returned');
+
+        function createEmptyThumbPlaceholder() {
+          const box = document.createElement('div');
+          box.className = 'item-thumb-empty';
+          box.setAttribute('aria-hidden', 'true');
+          box.innerHTML =
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg>';
+          return box;
+        }
+
+        function closePhotoModal() {
+          photoModal.classList.add('hidden');
+          modalItemImg.removeAttribute('src');
+        }
+
+        function openPhotoModal(item) {
+          if (!item.imageDataUrl) return;
+          modalItemTitle.textContent = item.itemName;
+          modalItemMeta.textContent = `${item.category} · ${item.foundLocation}`;
+          modalItemImg.src = item.imageDataUrl;
+          modalItemImg.alt = `${item.itemName} 사진`;
+          photoModal.classList.remove('hidden');
+        }
+
+        modalCloseBtn.addEventListener('click', closePhotoModal);
+        photoModal.addEventListener('click', (e) => {
+          if (e.target === photoModal) {
+            closePhotoModal();
+          }
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && !photoModal.classList.contains('hidden')) {
+            closePhotoModal();
+          }
+        });
+
+        function clearSelectedImage() {
+          selectedImageDataUrl = null;
+          itemImageInput.value = '';
+          imagePreviewThumb.removeAttribute('src');
+          imagePreviewName.textContent = '';
+          imagePreviewSize.textContent = '';
+          imagePreviewRow.classList.add('hidden');
+        }
+
+        function compressImageToDataUrl(file) {
+          return new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = () => reject(new Error('이미지 파일을 읽을 수 없습니다.'));
+            reader.onload = () => {
+              const img = new Image();
+              img.onerror = () => reject(new Error('올바른 이미지 형식이 아닙니다.'));
+              img.onload = () => {
+                const maxSide = 260;
+                const scale = Math.min(1, maxSide / Math.max(img.width || 1, img.height || 1));
+                const width = Math.max(1, Math.round(img.width * scale));
+                const height = Math.max(1, Math.round(img.height * scale));
+                const canvas = document.createElement('canvas');
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) {
+                  reject(new Error('이미지 변환을 지원하지 않는 브라우저입니다.'));
+                  return;
+                }
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, width, height);
+                ctx.drawImage(img, 0, 0, width, height);
+
+                const qualities = [0.72, 0.56, 0.42];
+                for (const q of qualities) {
+                  const dataUrl = canvas.toDataURL('image/jpeg', q);
+                  if (dataUrl.length <= 48000) {
+                    resolve({ dataUrl, width, height });
+                    return;
+                  }
+                }
+
+                // Fallback smaller thumbnail if still dense
+                const smallCanvas = document.createElement('canvas');
+                smallCanvas.width = Math.max(1, Math.round(width * 0.65));
+                smallCanvas.height = Math.max(1, Math.round(height * 0.65));
+                const smallCtx = smallCanvas.getContext('2d');
+                if (smallCtx) {
+                  smallCtx.fillStyle = '#ffffff';
+                  smallCtx.fillRect(0, 0, smallCanvas.width, smallCanvas.height);
+                  smallCtx.drawImage(canvas, 0, 0, smallCanvas.width, smallCanvas.height);
+                  const fallbackUrl = smallCanvas.toDataURL('image/jpeg', 0.42);
+                  if (fallbackUrl.length <= 48000) {
+                    resolve({ dataUrl: fallbackUrl, width: smallCanvas.width, height: smallCanvas.height });
+                    return;
+                  }
+                }
+
+                reject(new Error('이미지 용량을 48KB 이하로 줄일 수 없습니다. 다른 이미지를 선택해 주세요.'));
+              };
+              img.src = String(reader.result);
+            };
+            reader.readAsDataURL(file);
+          });
+        }
+
+        itemImageInput.addEventListener('change', async () => {
+          formErrorEl.classList.add('hidden');
+          const file = itemImageInput.files?.[0];
+          if (!file) {
+            clearSelectedImage();
+            return;
+          }
+          if (!file.type.startsWith('image/')) {
+            clearSelectedImage();
+            formErrorEl.textContent = '이미지 파일(JPG, PNG, WebP 등)만 첨부할 수 있습니다.';
+            formErrorEl.classList.remove('hidden');
+            return;
+          }
+
+          try {
+            const compressed = await compressImageToDataUrl(file);
+            selectedImageDataUrl = compressed.dataUrl;
+            imagePreviewThumb.src = compressed.dataUrl;
+            imagePreviewName.textContent = file.name;
+            const approxKb = Math.max(1, Math.round((compressed.dataUrl.length * 0.75) / 1024));
+            imagePreviewSize.textContent = `${compressed.width}×${compressed.height}px · 약 ${approxKb}KB`;
+            imagePreviewRow.classList.remove('hidden');
+          } catch (err) {
+            clearSelectedImage();
+            formErrorEl.textContent = err instanceof Error ? err.message : '이미지 처리 중 오류가 발생했습니다.';
+            formErrorEl.classList.remove('hidden');
+          }
+        });
+
+        imageClearBtn.addEventListener('click', clearSelectedImage);
 
         function formatTimestamp(ts) {
           if (!ts || typeof ts.toDate !== 'function') return '방금 전';
@@ -1336,6 +1696,30 @@
             const tr = document.createElement('tr');
 
             const tdInfo = document.createElement('td');
+            const cellWrap = document.createElement('div');
+            cellWrap.className = 'item-cell-wrap';
+
+            if (item.imageDataUrl) {
+              const thumbBtn = document.createElement('button');
+              thumbBtn.type = 'button';
+              thumbBtn.className = 'item-thumb-btn';
+              thumbBtn.setAttribute('aria-label', `${item.itemName} 이미지 크게 보기`);
+              const thumbImg = document.createElement('img');
+              thumbImg.src = item.imageDataUrl;
+              thumbImg.alt = `${item.itemName} 습득 물품 사진`;
+              thumbImg.referrerPolicy = 'no-referrer';
+              thumbImg.addEventListener('error', () => {
+                thumbBtn.replaceWith(createEmptyThumbPlaceholder());
+              });
+              thumbBtn.addEventListener('click', () => openPhotoModal(item));
+              thumbBtn.append(thumbImg);
+              cellWrap.append(thumbBtn);
+            } else {
+              cellWrap.append(createEmptyThumbPlaceholder());
+            }
+
+            const textWrap = document.createElement('div');
+            textWrap.style.minWidth = '0';
             const titleDiv = document.createElement('div');
             titleDiv.className = 'item-title';
             titleDiv.textContent = item.itemName;
@@ -1351,7 +1735,9 @@
             locSpan.textContent = item.foundLocation;
             metaDiv.append(catSpan, sepSpan, locSpan);
 
-            tdInfo.append(titleDiv, metaDiv);
+            textWrap.append(titleDiv, metaDiv);
+            cellWrap.append(textWrap);
+            tdInfo.append(cellWrap);
 
             const tdDate = document.createElement('td');
             tdDate.className = 'tabular-nums';
@@ -1457,6 +1843,7 @@
                     itemName: String(data.itemName ?? ''),
                     category: String(data.category ?? ''),
                     foundLocation: String(data.foundLocation ?? ''),
+                    imageDataUrl: typeof data.imageDataUrl === 'string' ? data.imageDataUrl : '',
                     status: data.status === '반환 완료' ? '반환 완료' : '보관중',
                     createdAt: data.createdAt ?? null,
                     updatedAt: data.updatedAt ?? null,
@@ -1511,7 +1898,7 @@
           registerSubmitBtn.textContent = '등록 중...';
 
           try {
-            await addDoc(collection(db, 'lostItems'), {
+            const payload = {
               ownerId: currentUser.uid,
               itemName,
               category,
@@ -1519,11 +1906,16 @@
               status: '보관중',
               createdAt: serverTimestamp(),
               updatedAt: serverTimestamp(),
-            });
+            };
+            if (selectedImageDataUrl) {
+              payload.imageDataUrl = selectedImageDataUrl;
+            }
+            await addDoc(collection(db, 'lostItems'), payload);
 
             itemNameInput.value = '';
             itemCategoryInput.value = '';
             foundLocationInput.value = '';
+            clearSelectedImage();
             formSuccessEl.textContent = `‘${itemName}’ 항목이 보관중 상태로 등록되었습니다.`;
             formSuccessEl.classList.remove('hidden');
             itemNameInput.focus();

@@ -42,6 +42,7 @@ service cloud.firestore {
           'itemName',
           'category',
           'foundLocation',
+          'imageDataUrl',
           'status',
           'createdAt',
           'updatedAt',
@@ -61,6 +62,12 @@ service cloud.firestore {
         && data.foundLocation is string
         && data.foundLocation.size() >= 1
         && data.foundLocation.size() <= 160
+        && (!('imageDataUrl' in data) || (
+          data.imageDataUrl is string
+          && data.imageDataUrl.size() >= 1
+          && data.imageDataUrl.size() <= 50000
+          && data.imageDataUrl.matches('^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$')
+        ))
         && data.status is string
         && data.status.size() >= 1
         && data.status.size() <= 20

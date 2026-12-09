@@ -5,7 +5,7 @@
 2. **Initial State Integrity**: Newly created documents must always start with `status == '보관중'`, must not contain `returnedAt`, and must set both `createdAt` and `updatedAt` to `request.time`.
 3. **Terminal State Locking**: Once `status` becomes `'반환 완료'`, no further updates are permitted. Transitioning from `'보관중'` to `'반환 완료'` may only modify `['status', 'updatedAt', 'returnedAt']`, with `updatedAt == request.time` and `returnedAt == request.time`.
 4. **Immutable Fields**: `ownerId` and `createdAt` cannot be changed after creation.
-5. **Strict Keys & Volumetric Bounds**: Shadow fields are rejected via `hasAll` / `hasOnly` and `affectedKeys().hasOnly(...)`. Every string field has strict `.size()` bounds and document IDs match `^[a-zA-Z0-9_\-]+$` up to 128 chars.
+5. **Strict Keys & Volumetric Bounds**: Shadow fields are rejected via `hasAll` / `hasOnly` and `affectedKeys().hasOnly(...)`. Every string field has strict `.size()` bounds (`imageDataUrl` if present is strictly bounded to `<= 50000` chars matching `^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$`) and document IDs match `^[a-zA-Z0-9_\-]+$` up to 128 chars.
 6. **Query Isolation**: `allow list` and `allow get` enforce `resource.data.ownerId == request.auth.uid`, preventing cross-user data scraping.
 
 ## 2. The "Dirty Dozen" Attack Payloads

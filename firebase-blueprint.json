@@ -30,6 +30,13 @@
           "minLength": 1,
           "maxLength": 160
         },
+        "imageDataUrl": {
+          "type": "string",
+          "description": "Optional compressed thumbnail data URL of the found item.",
+          "minLength": 1,
+          "maxLength": 50000,
+          "pattern": "^data:image/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$"
+        },
         "status": {
           "type": "string",
           "description": "Current custody status of the item.",
