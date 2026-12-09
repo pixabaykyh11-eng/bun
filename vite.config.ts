@@ -6,24 +6,27 @@ import {defineConfig} from 'vite';
 
 export default defineConfig(() => {
   return {
+    base: './',
     plugins: [
       react(),
       tailwindcss(),
-      // Copies src/assets into dist/ so root-relative URLs like
-      // "/src/assets/images/..." (e.g. generate_image output) still resolve
-      // in production builds. Do not remove.
+      // Preserve single-file HTML output in dist/index.html for GitHub Pages and static deployment
       {
-        name: 'copy-unbundled-src-assets',
+        name: 'single-html-dist',
         apply: 'build',
         closeBundle(error?: Error): void {
           if (error) {
             return;
           }
           const distDir = path.resolve(__dirname, 'dist');
-          const srcAssets = path.resolve(__dirname, 'src/assets');
-          const distAssets = path.resolve(distDir, 'src/assets');
-          if (fs.existsSync(distDir) && fs.existsSync(srcAssets)) {
-            fs.cpSync(srcAssets, distAssets, {recursive: true, force: true});
+          const rootHtml = path.resolve(__dirname, 'index.html');
+          const distHtml = path.resolve(distDir, 'index.html');
+          const distAssets = path.resolve(distDir, 'assets');
+          if (fs.existsSync(distDir) && fs.existsSync(rootHtml)) {
+            fs.copyFileSync(rootHtml, distHtml);
+            if (fs.existsSync(distAssets)) {
+              fs.rmSync(distAssets, {recursive: true, force: true});
+            }
           }
         },
       },

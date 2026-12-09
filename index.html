@@ -908,7 +908,7 @@
             <div class="skeleton-row"></div>
           </div>
 
-          <div id="list-signed-out" class="state-box hidden">
+          <div id="list-signed-out" class="state-box">
             <p class="state-box-title">
               분실물을 Firestore에 저장하고 목록을 확인하려면 로그인이 필요합니다.
             </p>
@@ -998,54 +998,96 @@
       </div>
     </footer>
 
+    <script>
+      (function () {
+        var calcFoundDateInput = document.getElementById('calc-found-date');
+        var calcBaseDateInput = document.getElementById('calc-base-date');
+        var calcRetentionInput = document.getElementById('calc-retention-days');
+        var calcForm = document.getElementById('calc-form');
+        var calcErrorEl = document.getElementById('calc-error');
+        var calcResultEl = document.getElementById('calc-result');
+        var calcStatusLabel = document.getElementById('calc-status-label');
+        var calcRemainingLabel = document.getElementById('calc-remaining-label');
+        var calcElapsedVal = document.getElementById('calc-elapsed-val');
+        var calcRetentionVal = document.getElementById('calc-retention-val');
+        var calcDiffTitle = document.getElementById('calc-diff-title');
+        var calcDiffVal = document.getElementById('calc-diff-val');
+
+        function formatDateInput(date) {
+          var y = date.getFullYear();
+          var m = String(date.getMonth() + 1).padStart(2, '0');
+          var d = String(date.getDate()).padStart(2, '0');
+          return y + '-' + m + '-' + d;
+        }
+
+        var todayDate = new Date();
+        var defaultFoundDate = new Date(todayDate.getTime() - 5 * 86400000);
+        calcFoundDateInput.value = formatDateInput(defaultFoundDate);
+        calcBaseDateInput.value = formatDateInput(todayDate);
+
+        function parseUtcDayMs(dateStr) {
+          var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
+          if (!match) return null;
+          return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+        }
+
+        calcForm.addEventListener('submit', function (e) {
+          e.preventDefault();
+          calcErrorEl.classList.add('hidden');
+
+          var foundMs = parseUtcDayMs(calcFoundDateInput.value);
+          var baseMs = parseUtcDayMs(calcBaseDateInput.value);
+          var retentionDays = Number(calcRetentionInput.value);
+
+          if (foundMs === null || baseMs === null) {
+            calcErrorEl.textContent = '습득일과 기준일을 올바르게 선택해 주세요.';
+            calcErrorEl.classList.remove('hidden');
+            calcResultEl.classList.add('hidden');
+            return;
+          }
+
+          if (!Number.isFinite(retentionDays) || retentionDays < 0 || !Number.isInteger(retentionDays)) {
+            calcErrorEl.textContent = '보관 기한(일)은 0 이상의 정수로 입력해 주세요.';
+            calcErrorEl.classList.remove('hidden');
+            calcResultEl.classList.add('hidden');
+            return;
+          }
+
+          var elapsedDays = Math.round((baseMs - foundMs) / 86400000);
+
+          if (elapsedDays < 0) {
+            calcErrorEl.textContent = '기준일은 습득일보다 이전 날짜일 수 없습니다.';
+            calcErrorEl.classList.remove('hidden');
+            calcResultEl.classList.add('hidden');
+            return;
+          }
+
+          var isTransferTarget = elapsedDays >= retentionDays;
+          var remainingDays = retentionDays - elapsedDays;
+
+          calcStatusLabel.textContent = isTransferTarget ? '이관 대상' : '보관 중';
+          calcStatusLabel.className = 'calc-status ' + (isTransferTarget ? 'transfer' : 'stored');
+          calcRemainingLabel.textContent = isTransferTarget ? '' : '남은 일수 ' + remainingDays + '일';
+
+          calcElapsedVal.textContent = elapsedDays + '일';
+          calcRetentionVal.textContent = retentionDays + '일';
+
+          if (isTransferTarget) {
+            calcDiffTitle.textContent = '초과 일수';
+            calcDiffVal.textContent = (elapsedDays - retentionDays) + '일 경과';
+            calcDiffVal.className = 'tabular-nums transfer';
+          } else {
+            calcDiffTitle.textContent = '남은 일수';
+            calcDiffVal.textContent = remainingDays + '일';
+            calcDiffVal.className = 'tabular-nums stored';
+          }
+
+          calcResultEl.classList.remove('hidden');
+        });
+      })();
+    </script>
+
     <script type="module">
-      import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js';
-      import {
-        getAuth,
-        GoogleAuthProvider,
-        onAuthStateChanged,
-        signInWithPopup,
-        signOut,
-      } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js';
-      import {
-        getFirestore,
-        collection,
-        doc,
-        getDocFromServer,
-        addDoc,
-        updateDoc,
-        deleteDoc,
-        query,
-        where,
-        limit,
-        onSnapshot,
-        serverTimestamp,
-      } from 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js';
-
-      const firebaseConfig = {
-        projectId: 'gen-lang-client-0140283550',
-        appId: '1:993982449988:web:25113bef69de22ca552f11',
-        apiKey: 'AIzaSyAbfqdsse8Ywiq0AdcdAGiD1AXWedL_zJU',
-        authDomain: 'gen-lang-client-0140283550.firebaseapp.com',
-        firestoreDatabaseId: 'ai-studio-3192ff88-d6d0-405e-810d-5b895eb2843e',
-        storageBucket: 'gen-lang-client-0140283550.firebasestorage.app',
-        messagingSenderId: '993982449988',
-      };
-
-      const app = initializeApp(firebaseConfig);
-      const auth = getAuth(app);
-      const googleProvider = new GoogleAuthProvider();
-      const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
-
-      const OperationType = {
-        CREATE: 'create',
-        UPDATE: 'update',
-        DELETE: 'delete',
-        LIST: 'list',
-        GET: 'get',
-        WRITE: 'write',
-      };
-
       function showGlobalError(message) {
         const banner = document.getElementById('global-error');
         banner.textContent = message;
@@ -1058,490 +1100,455 @@
         banner.classList.add('hidden');
       }
 
-      function handleFirestoreError(error, operationType, path) {
-        const errInfo = {
-          error: error instanceof Error ? error.message : String(error),
-          authInfo: {
-            userId: auth.currentUser?.uid,
-            email: auth.currentUser?.email,
-            emailVerified: auth.currentUser?.emailVerified,
-            isAnonymous: auth.currentUser?.isAnonymous,
-            tenantId: auth.currentUser?.tenantId,
-            providerInfo:
-              auth.currentUser?.providerData?.map((provider) => ({
-                providerId: provider.providerId,
-                email: provider.email,
-              })) || [],
-          },
-          operationType,
-          path,
-        };
-        console.error('Firestore Error: ', JSON.stringify(errInfo));
-        showGlobalError(
-          `데이터 처리 중 오류가 발생했습니다 (${operationType}): ${errInfo.error}`,
-        );
-        throw new Error(JSON.stringify(errInfo));
-      }
-
-      async function testConnection() {
+      (async function initFirebaseApp() {
+        let firebaseModules;
         try {
-          await getDocFromServer(doc(db, 'test', 'connection'));
-        } catch (error) {
-          if (error instanceof Error && error.message.includes('the client is offline')) {
-            console.error('Please check your Firebase configuration.');
-          }
-        }
-      }
-      void testConnection();
-
-      // State
-      let currentUser = null;
-      let authReady = false;
-      let allItems = [];
-      let activeFilter = 'all';
-      let searchText = '';
-      let unsubscribeSnapshot = null;
-
-      // DOM elements
-      const authBtn = document.getElementById('auth-btn');
-      const inlineSignInBtn = document.getElementById('inline-signin-btn');
-      const accountEmailEl = document.getElementById('account-email');
-      const registerForm = document.getElementById('register-form');
-      const itemNameInput = document.getElementById('item-name');
-      const itemCategoryInput = document.getElementById('item-category');
-      const foundLocationInput = document.getElementById('found-location');
-      const registerSubmitBtn = document.getElementById('register-submit-btn');
-      const formErrorEl = document.getElementById('form-error');
-      const formSuccessEl = document.getElementById('form-success');
-
-      const listLoadingEl = document.getElementById('list-loading');
-      const listSignedOutEl = document.getElementById('list-signed-out');
-      const listControlsEl = document.getElementById('list-controls');
-      const listEmptyEl = document.getElementById('list-empty');
-      const emptyTitleEl = document.getElementById('empty-title');
-      const emptyDescEl = document.getElementById('empty-desc');
-      const focusFormBtn = document.getElementById('focus-form-btn');
-      const tableWrapEl = document.getElementById('table-wrap');
-      const itemsTbody = document.getElementById('items-tbody');
-      const searchInput = document.getElementById('search-input');
-      const countTotalEl = document.getElementById('count-total');
-      const countStoredEl = document.getElementById('count-stored');
-      const countReturnedEl = document.getElementById('count-returned');
-
-      function formatTimestamp(ts) {
-        if (!ts || typeof ts.toDate !== 'function') return '방금 전';
-        const d = ts.toDate();
-        const yyyy = d.getFullYear();
-        const mm = String(d.getMonth() + 1).padStart(2, '0');
-        const dd = String(d.getDate()).padStart(2, '0');
-        const hh = String(d.getHours()).padStart(2, '0');
-        const min = String(d.getMinutes()).padStart(2, '0');
-        return `${yyyy}.${mm}.${dd} ${hh}:${min}`;
-      }
-
-      async function handleSignIn() {
-        clearGlobalError();
-        try {
-          await signInWithPopup(auth, googleProvider);
-        } catch (error) {
-          const message = error instanceof Error ? error.message : String(error);
-          if (!message.includes('popup-closed-by-user')) {
-            showGlobalError('Google 로그인에 실패했습니다. 팝업 차단 및 승인된 도메인 설정을 확인해 주세요.');
-          }
-        }
-      }
-
-      async function handleSignOut() {
-        clearGlobalError();
-        await signOut(auth);
-      }
-
-      authBtn.addEventListener('click', () => {
-        if (currentUser) {
-          void handleSignOut();
-        } else {
-          void handleSignIn();
-        }
-      });
-
-      inlineSignInBtn.addEventListener('click', () => {
-        void handleSignIn();
-      });
-
-      focusFormBtn.addEventListener('click', () => {
-        itemNameInput.focus();
-        itemNameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      });
-
-      function renderCounts() {
-        const stored = allItems.filter((item) => item.status === '보관중').length;
-        const returned = allItems.filter((item) => item.status === '반환 완료').length;
-        countTotalEl.textContent = `${allItems.length}건`;
-        countStoredEl.textContent = `${stored}건`;
-        countReturnedEl.textContent = `${returned}건`;
-      }
-
-      function renderList() {
-        renderCounts();
-        if (!authReady) {
-          listLoadingEl.classList.remove('hidden');
-          listSignedOutEl.classList.add('hidden');
-          listControlsEl.classList.add('hidden');
-          return;
-        }
-
-        if (!currentUser) {
-          listLoadingEl.classList.add('hidden');
-          listSignedOutEl.classList.remove('hidden');
-          listControlsEl.classList.add('hidden');
-          return;
-        }
-
-        listLoadingEl.classList.add('hidden');
-        listSignedOutEl.classList.add('hidden');
-        listControlsEl.classList.remove('hidden');
-
-        const q = searchText.trim().toLowerCase();
-        const filtered = allItems.filter((item) => {
-          if (activeFilter !== 'all' && item.status !== activeFilter) return false;
-          if (!q) return true;
-          return (
-            item.itemName.toLowerCase().includes(q) ||
-            item.category.toLowerCase().includes(q) ||
-            item.foundLocation.toLowerCase().includes(q)
+          firebaseModules = await Promise.all([
+            import(/* @vite-ignore */ 'https://www.gstatic.com/firebasejs/11.4.0/firebase-app.js'),
+            import(/* @vite-ignore */ 'https://www.gstatic.com/firebasejs/11.4.0/firebase-auth.js'),
+            import(/* @vite-ignore */ 'https://www.gstatic.com/firebasejs/11.4.0/firebase-firestore.js'),
+          ]);
+        } catch (loadError) {
+          console.error('Firebase SDK load error:', loadError);
+          showGlobalError(
+            'Firebase SDK를 불러오지 못했습니다. 로컬 파일(file://)이 아닌 웹 서버(GitHub Pages 또는 http/https) 환경에서 열어 주세요.',
           );
+          return;
+        }
+
+        const [
+          { initializeApp },
+          { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut },
+          {
+            getFirestore,
+            collection,
+            doc,
+            getDocFromServer,
+            addDoc,
+            updateDoc,
+            deleteDoc,
+            query,
+            where,
+            limit,
+            onSnapshot,
+            serverTimestamp,
+          },
+        ] = firebaseModules;
+
+        const firebaseConfig = {
+          projectId: 'gen-lang-client-0140283550',
+          appId: '1:993982449988:web:25113bef69de22ca552f11',
+          apiKey: 'AIzaSyAbfqdsse8Ywiq0AdcdAGiD1AXWedL_zJU',
+          authDomain: 'gen-lang-client-0140283550.firebaseapp.com',
+          firestoreDatabaseId: 'ai-studio-3192ff88-d6d0-405e-810d-5b895eb2843e',
+          storageBucket: 'gen-lang-client-0140283550.firebasestorage.app',
+          messagingSenderId: '993982449988',
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const googleProvider = new GoogleAuthProvider();
+        const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+
+        const OperationType = {
+          CREATE: 'create',
+          UPDATE: 'update',
+          DELETE: 'delete',
+          LIST: 'list',
+          GET: 'get',
+          WRITE: 'write',
+        };
+
+        function handleFirestoreError(error, operationType, path) {
+          const errInfo = {
+            error: error instanceof Error ? error.message : String(error),
+            authInfo: {
+              userId: auth.currentUser?.uid,
+              email: auth.currentUser?.email,
+              emailVerified: auth.currentUser?.emailVerified,
+              isAnonymous: auth.currentUser?.isAnonymous,
+              tenantId: auth.currentUser?.tenantId,
+              providerInfo:
+                auth.currentUser?.providerData?.map((provider) => ({
+                  providerId: provider.providerId,
+                  email: provider.email,
+                })) || [],
+            },
+            operationType,
+            path,
+          };
+          console.error('Firestore Error: ', JSON.stringify(errInfo));
+          showGlobalError(
+            `데이터 처리 중 오류가 발생했습니다 (${operationType}): ${errInfo.error}`,
+          );
+          throw new Error(JSON.stringify(errInfo));
+        }
+
+        async function testConnection() {
+          try {
+            await getDocFromServer(doc(db, 'test', 'connection'));
+          } catch (error) {
+            if (error instanceof Error && error.message.includes('the client is offline')) {
+              console.error('Please check your Firebase configuration.');
+            }
+          }
+        }
+        void testConnection();
+
+        let currentUser = null;
+        let authReady = false;
+        let allItems = [];
+        let activeFilter = 'all';
+        let searchText = '';
+        let unsubscribeSnapshot = null;
+
+        const authBtn = document.getElementById('auth-btn');
+        const inlineSignInBtn = document.getElementById('inline-signin-btn');
+        const accountEmailEl = document.getElementById('account-email');
+        const registerForm = document.getElementById('register-form');
+        const itemNameInput = document.getElementById('item-name');
+        const itemCategoryInput = document.getElementById('item-category');
+        const foundLocationInput = document.getElementById('found-location');
+        const registerSubmitBtn = document.getElementById('register-submit-btn');
+        const formErrorEl = document.getElementById('form-error');
+        const formSuccessEl = document.getElementById('form-success');
+
+        const listLoadingEl = document.getElementById('list-loading');
+        const listSignedOutEl = document.getElementById('list-signed-out');
+        const listControlsEl = document.getElementById('list-controls');
+        const listEmptyEl = document.getElementById('list-empty');
+        const emptyTitleEl = document.getElementById('empty-title');
+        const emptyDescEl = document.getElementById('empty-desc');
+        const focusFormBtn = document.getElementById('focus-form-btn');
+        const tableWrapEl = document.getElementById('table-wrap');
+        const itemsTbody = document.getElementById('items-tbody');
+        const searchInput = document.getElementById('search-input');
+        const countTotalEl = document.getElementById('count-total');
+        const countStoredEl = document.getElementById('count-stored');
+        const countReturnedEl = document.getElementById('count-returned');
+
+        function formatTimestamp(ts) {
+          if (!ts || typeof ts.toDate !== 'function') return '방금 전';
+          const d = ts.toDate();
+          const yyyy = d.getFullYear();
+          const mm = String(d.getMonth() + 1).padStart(2, '0');
+          const dd = String(d.getDate()).padStart(2, '0');
+          const hh = String(d.getHours()).padStart(2, '0');
+          const min = String(d.getMinutes()).padStart(2, '0');
+          return `${yyyy}.${mm}.${dd} ${hh}:${min}`;
+        }
+
+        async function handleSignIn() {
+          clearGlobalError();
+          try {
+            await signInWithPopup(auth, googleProvider);
+          } catch (error) {
+            const message = error instanceof Error ? error.message : String(error);
+            if (!message.includes('popup-closed-by-user')) {
+              showGlobalError('Google 로그인에 실패했습니다. 팝업 차단 및 Firebase 승인된 도메인 설정을 확인해 주세요.');
+            }
+          }
+        }
+
+        async function handleSignOut() {
+          clearGlobalError();
+          await signOut(auth);
+        }
+
+        authBtn.addEventListener('click', () => {
+          if (currentUser) {
+            void handleSignOut();
+          } else {
+            void handleSignIn();
+          }
         });
 
-        itemsTbody.replaceChildren();
+        inlineSignInBtn.addEventListener('click', () => {
+          void handleSignIn();
+        });
 
-        if (filtered.length === 0) {
-          tableWrapEl.classList.add('hidden');
-          listEmptyEl.classList.remove('hidden');
-          if (allItems.length === 0) {
-            emptyTitleEl.textContent = '아직 등록된 분실물이 없습니다.';
-            emptyDescEl.textContent = '왼쪽 입력칸에 물품명, 분류, 발견 장소를 입력해 첫 분실물을 등록해 보세요.';
-            focusFormBtn.classList.remove('hidden');
-          } else {
-            emptyTitleEl.textContent = '검색 또는 필터 조건에 일치하는 분실물이 없습니다.';
-            emptyDescEl.textContent = '검색어를 지우거나 다른 상태 탭을 선택해 보세요.';
-            focusFormBtn.classList.add('hidden');
-          }
-          return;
+        focusFormBtn.addEventListener('click', () => {
+          itemNameInput.focus();
+          itemNameInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        });
+
+        function renderCounts() {
+          const stored = allItems.filter((item) => item.status === '보관중').length;
+          const returned = allItems.filter((item) => item.status === '반환 완료').length;
+          countTotalEl.textContent = `${allItems.length}건`;
+          countStoredEl.textContent = `${stored}건`;
+          countReturnedEl.textContent = `${returned}건`;
         }
 
-        listEmptyEl.classList.add('hidden');
-        tableWrapEl.classList.remove('hidden');
+        function renderList() {
+          renderCounts();
+          if (!authReady) {
+            listLoadingEl.classList.remove('hidden');
+            listSignedOutEl.classList.add('hidden');
+            listControlsEl.classList.add('hidden');
+            return;
+          }
 
-        for (const item of filtered) {
-          const isReturned = item.status === '반환 완료';
-          const tr = document.createElement('tr');
+          if (!currentUser) {
+            listLoadingEl.classList.add('hidden');
+            listSignedOutEl.classList.remove('hidden');
+            listControlsEl.classList.add('hidden');
+            return;
+          }
 
-          // Column 1: Item info
-          const tdInfo = document.createElement('td');
-          const titleDiv = document.createElement('div');
-          titleDiv.className = 'item-title';
-          titleDiv.textContent = item.itemName;
+          listLoadingEl.classList.add('hidden');
+          listSignedOutEl.classList.add('hidden');
+          listControlsEl.classList.remove('hidden');
 
-          const metaDiv = document.createElement('div');
-          metaDiv.className = 'item-meta';
-          const catSpan = document.createElement('span');
-          catSpan.textContent = item.category;
-          const sepSpan = document.createElement('span');
-          sepSpan.setAttribute('aria-hidden', 'true');
-          sepSpan.textContent = '·';
-          const locSpan = document.createElement('span');
-          locSpan.textContent = item.foundLocation;
-          metaDiv.append(catSpan, sepSpan, locSpan);
+          const q = searchText.trim().toLowerCase();
+          const filtered = allItems.filter((item) => {
+            if (activeFilter !== 'all' && item.status !== activeFilter) return false;
+            if (!q) return true;
+            return (
+              item.itemName.toLowerCase().includes(q) ||
+              item.category.toLowerCase().includes(q) ||
+              item.foundLocation.toLowerCase().includes(q)
+            );
+          });
 
-          tdInfo.append(titleDiv, metaDiv);
+          itemsTbody.replaceChildren();
 
-          // Column 2: Created timestamp
-          const tdDate = document.createElement('td');
-          tdDate.className = 'tabular-nums';
-          tdDate.style.fontSize = '0.75rem';
-          tdDate.style.color = 'var(--text-muted)';
-          tdDate.style.whiteSpace = 'nowrap';
-          tdDate.textContent = formatTimestamp(item.createdAt);
+          if (filtered.length === 0) {
+            tableWrapEl.classList.add('hidden');
+            listEmptyEl.classList.remove('hidden');
+            if (allItems.length === 0) {
+              emptyTitleEl.textContent = '아직 등록된 분실물이 없습니다.';
+              emptyDescEl.textContent = '왼쪽 입력칸에 물품명, 분류, 발견 장소를 입력해 첫 분실물을 등록해 보세요.';
+              focusFormBtn.classList.remove('hidden');
+            } else {
+              emptyTitleEl.textContent = '검색 또는 필터 조건에 일치하는 분실물이 없습니다.';
+              emptyDescEl.textContent = '검색어를 지우거나 다른 상태 탭을 선택해 보세요.';
+              focusFormBtn.classList.add('hidden');
+            }
+            return;
+          }
 
-          // Column 3: Status
-          const tdStatus = document.createElement('td');
-          const statusSpan = document.createElement('span');
-          statusSpan.className = `status-text ${isReturned ? 'returned' : 'stored'}`;
-          statusSpan.textContent = item.status;
-          tdStatus.append(statusSpan);
+          listEmptyEl.classList.add('hidden');
+          tableWrapEl.classList.remove('hidden');
 
-          // Column 4: Action
-          const tdAction = document.createElement('td');
-          tdAction.className = 'right';
-          const actionsWrap = document.createElement('div');
-          actionsWrap.className = 'row-actions';
+          for (const item of filtered) {
+            const isReturned = item.status === '반환 완료';
+            const tr = document.createElement('tr');
 
-          if (!isReturned) {
-            const returnBtn = document.createElement('button');
-            returnBtn.type = 'button';
-            returnBtn.className = 'btn btn-return';
-            returnBtn.textContent = '반환 완료';
-            returnBtn.addEventListener('click', async () => {
-              returnBtn.disabled = true;
-              returnBtn.textContent = '처리 중...';
+            const tdInfo = document.createElement('td');
+            const titleDiv = document.createElement('div');
+            titleDiv.className = 'item-title';
+            titleDiv.textContent = item.itemName;
+
+            const metaDiv = document.createElement('div');
+            metaDiv.className = 'item-meta';
+            const catSpan = document.createElement('span');
+            catSpan.textContent = item.category;
+            const sepSpan = document.createElement('span');
+            sepSpan.setAttribute('aria-hidden', 'true');
+            sepSpan.textContent = '·';
+            const locSpan = document.createElement('span');
+            locSpan.textContent = item.foundLocation;
+            metaDiv.append(catSpan, sepSpan, locSpan);
+
+            tdInfo.append(titleDiv, metaDiv);
+
+            const tdDate = document.createElement('td');
+            tdDate.className = 'tabular-nums';
+            tdDate.style.fontSize = '0.75rem';
+            tdDate.style.color = 'var(--text-muted)';
+            tdDate.style.whiteSpace = 'nowrap';
+            tdDate.textContent = formatTimestamp(item.createdAt);
+
+            const tdStatus = document.createElement('td');
+            const statusSpan = document.createElement('span');
+            statusSpan.className = `status-text ${isReturned ? 'returned' : 'stored'}`;
+            statusSpan.textContent = item.status;
+            tdStatus.append(statusSpan);
+
+            const tdAction = document.createElement('td');
+            tdAction.className = 'right';
+            const actionsWrap = document.createElement('div');
+            actionsWrap.className = 'row-actions';
+
+            if (!isReturned) {
+              const returnBtn = document.createElement('button');
+              returnBtn.type = 'button';
+              returnBtn.className = 'btn btn-return';
+              returnBtn.textContent = '반환 완료';
+              returnBtn.addEventListener('click', async () => {
+                returnBtn.disabled = true;
+                returnBtn.textContent = '처리 중...';
+                const path = `lostItems/${item.id}`;
+                try {
+                  await updateDoc(doc(db, 'lostItems', item.id), {
+                    status: '반환 완료',
+                    updatedAt: serverTimestamp(),
+                    returnedAt: serverTimestamp(),
+                  });
+                } catch (error) {
+                  returnBtn.disabled = false;
+                  returnBtn.textContent = '반환 완료';
+                  handleFirestoreError(error, OperationType.UPDATE, path);
+                }
+              });
+              actionsWrap.append(returnBtn);
+            } else {
+              const returnedMeta = document.createElement('span');
+              returnedMeta.className = 'tabular-nums';
+              returnedMeta.style.fontSize = '0.75rem';
+              returnedMeta.style.color = '#94a3b8';
+              returnedMeta.textContent = item.returnedAt ? formatTimestamp(item.returnedAt) : '완료됨';
+              actionsWrap.append(returnedMeta);
+            }
+
+            const deleteBtn = document.createElement('button');
+            deleteBtn.type = 'button';
+            deleteBtn.className = 'btn btn-icon';
+            deleteBtn.setAttribute('aria-label', `${item.itemName} 삭제`);
+            deleteBtn.title = '목록에서 삭제';
+            deleteBtn.textContent = '삭제';
+            deleteBtn.style.fontSize = '0.75rem';
+            deleteBtn.addEventListener('click', async () => {
+              deleteBtn.disabled = true;
               const path = `lostItems/${item.id}`;
               try {
-                await updateDoc(doc(db, 'lostItems', item.id), {
-                  status: '반환 완료',
-                  updatedAt: serverTimestamp(),
-                  returnedAt: serverTimestamp(),
-                });
+                await deleteDoc(doc(db, 'lostItems', item.id));
               } catch (error) {
-                returnBtn.disabled = false;
-                returnBtn.textContent = '반환 완료';
-                handleFirestoreError(error, OperationType.UPDATE, path);
+                deleteBtn.disabled = false;
+                handleFirestoreError(error, OperationType.DELETE, path);
               }
             });
-            actionsWrap.append(returnBtn);
-          } else {
-            const returnedMeta = document.createElement('span');
-            returnedMeta.className = 'tabular-nums';
-            returnedMeta.style.fontSize = '0.75rem';
-            returnedMeta.style.color = '#94a3b8';
-            returnedMeta.textContent = item.returnedAt ? formatTimestamp(item.returnedAt) : '완료됨';
-            actionsWrap.append(returnedMeta);
+            actionsWrap.append(deleteBtn);
+
+            tdAction.append(actionsWrap);
+            tr.append(tdInfo, tdDate, tdStatus, tdAction);
+            itemsTbody.append(tr);
+          }
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          authReady = true;
+
+          if (unsubscribeSnapshot) {
+            unsubscribeSnapshot();
+            unsubscribeSnapshot = null;
           }
 
-          const deleteBtn = document.createElement('button');
-          deleteBtn.type = 'button';
-          deleteBtn.className = 'btn btn-icon';
-          deleteBtn.setAttribute('aria-label', `${item.itemName} 삭제`);
-          deleteBtn.title = '목록에서 삭제';
-          deleteBtn.textContent = '삭제';
-          deleteBtn.style.fontSize = '0.75rem';
-          deleteBtn.addEventListener('click', async () => {
-            deleteBtn.disabled = true;
-            const path = `lostItems/${item.id}`;
-            try {
-              await deleteDoc(doc(db, 'lostItems', item.id));
-            } catch (error) {
-              deleteBtn.disabled = false;
-              handleFirestoreError(error, OperationType.DELETE, path);
-            }
+          if (user) {
+            authBtn.textContent = '로그아웃';
+            authBtn.className = 'btn btn-sm btn-secondary';
+            accountEmailEl.textContent = user.email ? `· 로그인 계정: ${user.email}` : '';
+
+            listLoadingEl.classList.remove('hidden');
+            listSignedOutEl.classList.add('hidden');
+            listControlsEl.classList.add('hidden');
+
+            const q = query(collection(db, 'lostItems'), where('ownerId', '==', user.uid), limit(100));
+            unsubscribeSnapshot = onSnapshot(
+              q,
+              (snapshot) => {
+                allItems = snapshot.docs.map((d) => {
+                  const data = d.data();
+                  return {
+                    id: d.id,
+                    ownerId: String(data.ownerId ?? ''),
+                    itemName: String(data.itemName ?? ''),
+                    category: String(data.category ?? ''),
+                    foundLocation: String(data.foundLocation ?? ''),
+                    status: data.status === '반환 완료' ? '반환 완료' : '보관중',
+                    createdAt: data.createdAt ?? null,
+                    updatedAt: data.updatedAt ?? null,
+                    returnedAt: data.returnedAt ?? null,
+                  };
+                });
+
+                allItems.sort((a, b) => {
+                  const aMs = a.createdAt && typeof a.createdAt.toMillis === 'function' ? a.createdAt.toMillis() : Date.now();
+                  const bMs = b.createdAt && typeof b.createdAt.toMillis === 'function' ? b.createdAt.toMillis() : Date.now();
+                  return bMs - aMs;
+                });
+
+                listLoadingEl.classList.add('hidden');
+                renderList();
+              },
+              (error) => {
+                listLoadingEl.classList.add('hidden');
+                handleFirestoreError(error, OperationType.LIST, 'lostItems');
+              },
+            );
+          } else {
+            authBtn.textContent = 'Google 로그인';
+            authBtn.className = 'btn btn-sm btn-primary';
+            accountEmailEl.textContent = '';
+            allItems = [];
+            renderList();
+          }
+        });
+
+        registerForm.addEventListener('submit', async (e) => {
+          e.preventDefault();
+          formErrorEl.classList.add('hidden');
+          formSuccessEl.classList.add('hidden');
+
+          if (!currentUser) {
+            void handleSignIn();
+            return;
+          }
+
+          const itemName = itemNameInput.value.trim().slice(0, 120);
+          const category = itemCategoryInput.value.trim().slice(0, 60);
+          const foundLocation = foundLocationInput.value.trim().slice(0, 160);
+
+          if (!itemName || !category || !foundLocation) {
+            formErrorEl.textContent = '물품명, 분류, 발견 장소를 모두 입력해 주세요.';
+            formErrorEl.classList.remove('hidden');
+            return;
+          }
+
+          registerSubmitBtn.disabled = true;
+          registerSubmitBtn.textContent = '등록 중...';
+
+          try {
+            await addDoc(collection(db, 'lostItems'), {
+              ownerId: currentUser.uid,
+              itemName,
+              category,
+              foundLocation,
+              status: '보관중',
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+
+            itemNameInput.value = '';
+            itemCategoryInput.value = '';
+            foundLocationInput.value = '';
+            formSuccessEl.textContent = `‘${itemName}’ 항목이 보관중 상태로 등록되었습니다.`;
+            formSuccessEl.classList.remove('hidden');
+            itemNameInput.focus();
+          } catch (error) {
+            handleFirestoreError(error, OperationType.CREATE, 'lostItems');
+          } finally {
+            registerSubmitBtn.disabled = false;
+            registerSubmitBtn.textContent = '등록하기';
+          }
+        });
+
+        document.querySelectorAll('.seg-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+            btn.classList.add('active');
+            activeFilter = btn.dataset.filter || 'all';
+            renderList();
           });
-          actionsWrap.append(deleteBtn);
+        });
 
-          tdAction.append(actionsWrap);
-          tr.append(tdInfo, tdDate, tdStatus, tdAction);
-          itemsTbody.append(tr);
-        }
-      }
-
-      // Auth state listener
-      onAuthStateChanged(auth, (user) => {
-        currentUser = user;
-        authReady = true;
-
-        if (unsubscribeSnapshot) {
-          unsubscribeSnapshot();
-          unsubscribeSnapshot = null;
-        }
-
-        if (user) {
-          authBtn.textContent = '로그아웃';
-          authBtn.className = 'btn btn-sm btn-secondary';
-          accountEmailEl.textContent = user.email ? `· 로그인 계정: ${user.email}` : '';
-
-          listLoadingEl.classList.remove('hidden');
-          listSignedOutEl.classList.add('hidden');
-          listControlsEl.classList.add('hidden');
-
-          const q = query(collection(db, 'lostItems'), where('ownerId', '==', user.uid), limit(100));
-          unsubscribeSnapshot = onSnapshot(
-            q,
-            (snapshot) => {
-              allItems = snapshot.docs.map((d) => {
-                const data = d.data();
-                return {
-                  id: d.id,
-                  ownerId: String(data.ownerId ?? ''),
-                  itemName: String(data.itemName ?? ''),
-                  category: String(data.category ?? ''),
-                  foundLocation: String(data.foundLocation ?? ''),
-                  status: data.status === '반환 완료' ? '반환 완료' : '보관중',
-                  createdAt: data.createdAt ?? null,
-                  updatedAt: data.updatedAt ?? null,
-                  returnedAt: data.returnedAt ?? null,
-                };
-              });
-
-              allItems.sort((a, b) => {
-                const aMs = a.createdAt && typeof a.createdAt.toMillis === 'function' ? a.createdAt.toMillis() : Date.now();
-                const bMs = b.createdAt && typeof b.createdAt.toMillis === 'function' ? b.createdAt.toMillis() : Date.now();
-                return bMs - aMs;
-              });
-
-              listLoadingEl.classList.add('hidden');
-              renderList();
-            },
-            (error) => {
-              listLoadingEl.classList.add('hidden');
-              handleFirestoreError(error, OperationType.LIST, 'lostItems');
-            },
-          );
-        } else {
-          authBtn.textContent = 'Google 로그인';
-          authBtn.className = 'btn btn-sm btn-primary';
-          accountEmailEl.textContent = '';
-          allItems = [];
-          renderList();
-        }
-      });
-
-      // Register form submission
-      registerForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        formErrorEl.classList.add('hidden');
-        formSuccessEl.classList.add('hidden');
-
-        if (!currentUser) {
-          void handleSignIn();
-          return;
-        }
-
-        const itemName = itemNameInput.value.trim().slice(0, 120);
-        const category = itemCategoryInput.value.trim().slice(0, 60);
-        const foundLocation = foundLocationInput.value.trim().slice(0, 160);
-
-        if (!itemName || !category || !foundLocation) {
-          formErrorEl.textContent = '물품명, 분류, 발견 장소를 모두 입력해 주세요.';
-          formErrorEl.classList.remove('hidden');
-          return;
-        }
-
-        registerSubmitBtn.disabled = true;
-        registerSubmitBtn.textContent = '등록 중...';
-
-        try {
-          await addDoc(collection(db, 'lostItems'), {
-            ownerId: currentUser.uid,
-            itemName,
-            category,
-            foundLocation,
-            status: '보관중',
-            createdAt: serverTimestamp(),
-            updatedAt: serverTimestamp(),
-          });
-
-          itemNameInput.value = '';
-          itemCategoryInput.value = '';
-          foundLocationInput.value = '';
-          formSuccessEl.textContent = `‘${itemName}’ 항목이 보관중 상태로 등록되었습니다.`;
-          formSuccessEl.classList.remove('hidden');
-          itemNameInput.focus();
-        } catch (error) {
-          handleFirestoreError(error, OperationType.CREATE, 'lostItems');
-        } finally {
-          registerSubmitBtn.disabled = false;
-          registerSubmitBtn.textContent = '등록하기';
-        }
-      });
-
-      // Filter & Search
-      document.querySelectorAll('.seg-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          document.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
-          btn.classList.add('active');
-          activeFilter = btn.dataset.filter || 'all';
+        searchInput.addEventListener('input', () => {
+          searchText = searchInput.value;
           renderList();
         });
-      });
-
-      searchInput.addEventListener('input', () => {
-        searchText = searchInput.value;
-        renderList();
-      });
-
-      // Storage Period Calculator
-      const calcFoundDateInput = document.getElementById('calc-found-date');
-      const calcBaseDateInput = document.getElementById('calc-base-date');
-      const calcRetentionInput = document.getElementById('calc-retention-days');
-      const calcForm = document.getElementById('calc-form');
-      const calcErrorEl = document.getElementById('calc-error');
-      const calcResultEl = document.getElementById('calc-result');
-      const calcStatusLabel = document.getElementById('calc-status-label');
-      const calcRemainingLabel = document.getElementById('calc-remaining-label');
-      const calcElapsedVal = document.getElementById('calc-elapsed-val');
-      const calcRetentionVal = document.getElementById('calc-retention-val');
-      const calcDiffTitle = document.getElementById('calc-diff-title');
-      const calcDiffVal = document.getElementById('calc-diff-val');
-
-      function formatDateInput(date) {
-        const y = date.getFullYear();
-        const m = String(date.getMonth() + 1).padStart(2, '0');
-        const d = String(date.getDate()).padStart(2, '0');
-        return `${y}-${m}-${d}`;
-      }
-
-      const todayDate = new Date();
-      const defaultFoundDate = new Date(todayDate.getTime() - 5 * 86400000);
-      calcFoundDateInput.value = formatDateInput(defaultFoundDate);
-      calcBaseDateInput.value = formatDateInput(todayDate);
-
-      function parseUtcDayMs(dateStr) {
-        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
-        if (!match) return null;
-        return Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-      }
-
-      calcForm.addEventListener('submit', (e) => {
-        e.preventDefault();
-        calcErrorEl.classList.add('hidden');
-
-        const foundMs = parseUtcDayMs(calcFoundDateInput.value);
-        const baseMs = parseUtcDayMs(calcBaseDateInput.value);
-        const retentionDays = Number(calcRetentionInput.value);
-
-        if (foundMs === null || baseMs === null) {
-          calcErrorEl.textContent = '습득일과 기준일을 올바르게 선택해 주세요.';
-          calcErrorEl.classList.remove('hidden');
-          calcResultEl.classList.add('hidden');
-          return;
-        }
-
-        if (!Number.isFinite(retentionDays) || retentionDays < 0 || !Number.isInteger(retentionDays)) {
-          calcErrorEl.textContent = '보관 기한(일)은 0 이상의 정수로 입력해 주세요.';
-          calcErrorEl.classList.remove('hidden');
-          calcResultEl.classList.add('hidden');
-          return;
-        }
-
-        const elapsedDays = Math.round((baseMs - foundMs) / 86400000);
-
-        if (elapsedDays < 0) {
-          calcErrorEl.textContent = '기준일은 습득일보다 이전 날짜일 수 없습니다.';
-          calcErrorEl.classList.remove('hidden');
-          calcResultEl.classList.add('hidden');
-          return;
-        }
-
-        const isTransferTarget = elapsedDays >= retentionDays;
-        const remainingDays = retentionDays - elapsedDays;
-
-        calcStatusLabel.textContent = isTransferTarget ? '이관 대상' : '보관 중';
-        calcStatusLabel.className = `calc-status ${isTransferTarget ? 'transfer' : 'stored'}`;
-        calcRemainingLabel.textContent = isTransferTarget ? '' : `남은 일수 ${remainingDays}일`;
-
-        calcElapsedVal.textContent = `${elapsedDays}일`;
-        calcRetentionVal.textContent = `${retentionDays}일`;
-
-        if (isTransferTarget) {
-          calcDiffTitle.textContent = '초과 일수';
-          calcDiffVal.textContent = `${elapsedDays - retentionDays}일 경과`;
-          calcDiffVal.className = 'tabular-nums transfer';
-        } else {
-          calcDiffTitle.textContent = '남은 일수';
-          calcDiffVal.textContent = `${remainingDays}일`;
-          calcDiffVal.className = 'tabular-nums stored';
-        }
-
-        calcResultEl.classList.remove('hidden');
-      });
+      })();
     </script>
   </body>
 </html>
