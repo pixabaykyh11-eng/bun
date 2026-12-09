@@ -18,8 +18,8 @@ export default defineConfig(() => {
           if (error) {
             return;
           }
-          const distDir = path.resolve(__dirname, 'dist');
-          const rootHtml = path.resolve(__dirname, 'index.html');
+          const distDir = path.resolve(import.meta.dirname, 'dist');
+          const rootHtml = path.resolve(import.meta.dirname, 'index.html');
           const distHtml = path.resolve(distDir, 'index.html');
           const distAssets = path.resolve(distDir, 'assets');
           if (fs.existsSync(distDir) && fs.existsSync(rootHtml)) {
@@ -33,7 +33,7 @@ export default defineConfig(() => {
     ],
     resolve: {
       alias: {
-        '@': path.resolve(__dirname, '.'),
+        '@': path.resolve(import.meta.dirname, '.'),
       },
     },
     server: {
